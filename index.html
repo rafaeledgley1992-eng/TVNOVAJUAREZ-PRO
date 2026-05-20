@@ -1,0 +1,728 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no" />
+<title>TVNovaJuarez PRO · Grade IPTV Profissional</title>
+<!-- HLS.js para reprodução universal -->
+<script src="https://cdn.jsdelivr.net/npm/hls.js@latest"></script>
+<!-- Font Awesome 6 (ícones modernos) -->
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+<style>
+  * {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+  }
+
+  body {
+    background: #0a0c10;
+    font-family: 'Segoe UI', Roboto, 'Helvetica Neue', sans-serif;
+    overflow: hidden;
+    height: 100vh;
+    width: 100vw;
+  }
+
+  /* PLAYER PRINCIPAL */
+  #videoContainer {
+    position: relative;
+    width: 100vw;
+    height: 100vh;
+    background: #000;
+  }
+
+  #player {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    background: #000;
+  }
+
+  /* --- OVERLAY SUPERIOR / INFERIOR (neon profissional) --- */
+  .top-bar {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    padding: 18px 24px;
+    background: linear-gradient(135deg, rgba(0,0,0,0.75) 0%, rgba(0,0,0,0.3) 100%);
+    backdrop-filter: blur(12px);
+    z-index: 100;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 12px;
+    pointer-events: none;
+  }
+
+  .logo {
+    font-size: 1.5rem;
+    font-weight: 800;
+    letter-spacing: 1px;
+    background: linear-gradient(135deg, #FFD966, #FFB347);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+    text-shadow: 0 0 8px rgba(0,0,0,0.3);
+  }
+
+  .logo i {
+    color: #FFB347;
+    font-size: 1.3rem;
+    margin-right: 6px;
+    background: none;
+    -webkit-background-clip: unset;
+    background-clip: unset;
+    color: #FFC107;
+  }
+
+  .channel-badge {
+    background: rgba(0,0,0,0.6);
+    backdrop-filter: blur(12px);
+    padding: 8px 20px;
+    border-radius: 40px;
+    border-left: 3px solid #FFB347;
+    font-weight: 600;
+    font-size: 0.9rem;
+    color: #f0f0f0;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .channel-number {
+    background: #FFB347;
+    color: #1e1e2a;
+    padding: 4px 12px;
+    border-radius: 40px;
+    font-weight: bold;
+    font-size: 0.85rem;
+  }
+
+  .channel-name-tag {
+    font-weight: 500;
+    letter-spacing: 0.3px;
+  }
+
+  .bottom-info {
+    position: absolute;
+    bottom: 18px;
+    left: 20px;
+    right: 20px;
+    z-index: 100;
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+    pointer-events: none;
+  }
+
+  .status {
+    background: rgba(0,0,0,0.55);
+    backdrop-filter: blur(8px);
+    border-radius: 20px;
+    padding: 6px 14px;
+    font-size: 0.7rem;
+    color: #ccc;
+    font-family: monospace;
+  }
+
+  /* CONTROLES LATERAIS + BOTÕES FLUTUANTES */
+  .side-controls {
+    position: absolute;
+    right: 16px;
+    bottom: 30%;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    z-index: 150;
+  }
+
+  .ctrl-btn {
+    width: 48px;
+    height: 48px;
+    border-radius: 30px;
+    background: rgba(20,20,30,0.85);
+    backdrop-filter: blur(12px);
+    border: 1px solid rgba(255,180,70,0.4);
+    color: #FFD966;
+    font-size: 1.4rem;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.3);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .ctrl-btn:hover {
+    background: #FFB347;
+    color: #121212;
+    transform: scale(1.05);
+    border-color: #fff;
+  }
+
+  /* GRADE (SIDEBAR MODERNA) */
+  .channel-guide {
+    position: absolute;
+    top: 0;
+    left: -380px;
+    width: 360px;
+    height: 100vh;
+    background: rgba(10,12,18,0.92);
+    backdrop-filter: blur(20px);
+    z-index: 200;
+    transition: left 0.3s cubic-bezier(0.2, 0.9, 0.4, 1.1);
+    display: flex;
+    flex-direction: column;
+    border-right: 1px solid rgba(255,180,70,0.3);
+    box-shadow: 8px 0 30px rgba(0,0,0,0.5);
+  }
+
+  .channel-guide.open {
+    left: 0;
+  }
+
+  .guide-header {
+    padding: 24px 20px;
+    background: rgba(0,0,0,0.5);
+    border-bottom: 1px solid rgba(255,200,100,0.3);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+
+  .guide-header h3 {
+    color: #FFD966;
+    font-weight: 700;
+    letter-spacing: 1px;
+  }
+
+  .close-guide {
+    background: none;
+    border: none;
+    color: #aaa;
+    font-size: 1.6rem;
+    cursor: pointer;
+    transition: 0.2s;
+  }
+
+  .close-guide:hover {
+    color: #FFB347;
+    transform: scale(1.1);
+  }
+
+  .guide-list {
+    flex: 1;
+    overflow-y: auto;
+    padding: 12px 8px;
+  }
+
+  .guide-item {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 12px 16px;
+    margin: 6px 0;
+    background: rgba(30,32,44,0.6);
+    border-radius: 14px;
+    cursor: pointer;
+    transition: all 0.2s;
+    border-left: 3px solid transparent;
+  }
+
+  .guide-item.active {
+    background: rgba(255,180,70,0.2);
+    border-left: 3px solid #FFB347;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.2);
+  }
+
+  .guide-item:hover {
+    background: rgba(255,180,70,0.25);
+    transform: translateX(4px);
+  }
+
+  .item-number {
+    background: #2a2c3a;
+    width: 42px;
+    height: 42px;
+    border-radius: 30px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: bold;
+    font-size: 1rem;
+    color: #FFD966;
+  }
+
+  .item-name {
+    font-weight: 500;
+    color: #eef;
+    font-size: 0.9rem;
+    flex: 1;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .toggle-guide-btn {
+    position: absolute;
+    left: 20px;
+    bottom: 28px;
+    z-index: 120;
+    background: rgba(0,0,0,0.65);
+    backdrop-filter: blur(8px);
+    border: none;
+    width: 48px;
+    height: 48px;
+    border-radius: 40px;
+    color: #FFD966;
+    font-size: 1.4rem;
+    cursor: pointer;
+    transition: 0.2s;
+  }
+
+  .toggle-guide-btn:hover {
+    background: #FFB347;
+    color: #121212;
+  }
+
+  /* LOADING MODERN */
+  .loading-overlay {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    background: rgba(0,0,0,0.75);
+    backdrop-filter: blur(12px);
+    padding: 16px 28px;
+    border-radius: 60px;
+    color: white;
+    font-weight: 500;
+    z-index: 300;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    font-size: 1rem;
+    border: 1px solid rgba(255,200,100,0.4);
+    pointer-events: none;
+  }
+
+  .loading-overlay i {
+    font-size: 1.2rem;
+    animation: spin 1s linear infinite;
+  }
+
+  @keyframes spin {
+    0% { transform: rotate(0deg);}
+    100% { transform: rotate(360deg);}
+  }
+
+  /* SCROLL personalizado */
+  .guide-list::-webkit-scrollbar {
+    width: 5px;
+  }
+  .guide-list::-webkit-scrollbar-track {
+    background: #1e1e2a;
+  }
+  .guide-list::-webkit-scrollbar-thumb {
+    background: #FFB347;
+    border-radius: 10px;
+  }
+
+  @media (max-width: 640px) {
+    .channel-guide { width: 85%; left: -85%;}
+    .ctrl-btn { width: 42px; height: 42px; font-size: 1.2rem;}
+    .logo { font-size: 1rem; }
+    .channel-badge { padding: 5px 12px; gap: 6px;}
+    .channel-number { font-size: 0.7rem;}
+  }
+</style>
+</head>
+<body>
+
+<div id="videoContainer">
+  <video id="player" autoplay playsinline></video>
+
+  <!-- Top overlay -->
+  <div class="top-bar">
+    <div class="logo">
+      <i class="fas fa-tv"></i> TVNovaJuarez<span style="font-weight:300"> PRO</span>
+    </div>
+    <div class="channel-badge">
+      <span class="channel-number" id="channelNumDisplay">#01</span>
+      <span class="channel-name-tag" id="channelNameDisplay">TVNovaJuarez</span>
+      <i class="fas fa-broadcast-tower" style="opacity:0.7"></i>
+    </div>
+  </div>
+
+  <!-- status e contagem -->
+  <div class="bottom-info">
+    <div class="status">
+      <i class="fas fa-list-ul"></i> <span id="totalCounter">0</span> canais · HD
+    </div>
+    <div class="status">
+      <i class="fas fa-arrow-left"></i> <i class="fas fa-arrow-right"></i> teclas | grade: 📡
+    </div>
+  </div>
+
+  <!-- controles laterais -->
+  <div class="side-controls">
+    <button class="ctrl-btn" id="prevBtn" title="Anterior (←)"><i class="fas fa-chevron-up"></i></button>
+    <button class="ctrl-btn" id="nextBtn" title="Próximo (→)"><i class="fas fa-chevron-down"></i></button>
+  </div>
+
+  <!-- botão p/ abrir grade -->
+  <button class="toggle-guide-btn" id="toggleGuideBtn" title="Grade de Canais"><i class="fas fa-th-large"></i></button>
+
+  <!-- Loading -->
+  <div id="loadingOverlay" class="loading-overlay" style="display: none;">
+    <i class="fas fa-circle-notch"></i> Carregando stream...
+  </div>
+
+  <!-- SIDEBAR GRADE -->
+  <div id="channelGuide" class="channel-guide">
+    <div class="guide-header">
+      <h3><i class="fas fa-stream"></i> GRADE COMPLETA</h3>
+      <button class="close-guide" id="closeGuideBtn"><i class="fas fa-times"></i></button>
+    </div>
+    <div class="guide-list" id="guideList"></div>
+  </div>
+</div>
+
+<script>
+  // --------------------------------------------------------------
+  // 1. LISTA UNIFICADA DE CANAIS - TODOS OS URLS FORNECIDOS
+  // Ordem final: primeiro TVNovaJuarez, depois os demais em sequência,
+  // e último canal também TVNovaJuarez (conforme solicitado)
+  // --------------------------------------------------------------
+  const rawUrls = [
+    // 0 - TVNovaJuarez (primeiro)
+    "https://stmv2.webtvninjas.com.br/tvnovajuarez/tvnovajuarez/playlist.m3u8",
+    // Seguem todos os links originais das mensagens (com curadoria, sem duplicatas indesejadas, mas preservando)
+    "https://amazonsat.brasilstream.com.br/hls/amazonsat/index.m3u8",
+    "https://janya-digimix.akamaized.net/vglive-sk-382409/portuese/ngrp:angelportuguese_all/playlist.m3u8",
+    "https://stream01.msolutionbrasil.com.br/hls/canal25/live.m3u8",
+    "https://canaleducacao-stream.ebc.com.br/index.m3u8",
+    "https://canalgov-stream.ebc.com.br/index.m3u8",
+    "https://5c483b9d1019c.streamlock.net/8054/8054/playlist.m3u8",
+    "https://stmv1.srvif.com/classique/classique/playlist.m3u8",
+    "https://br5093.streamingdevideo.com.br/abc/abc/playlist.m3u8",
+    "https://stream01.msolutionbrasil.com.br/hls/conectv/live.m3u8",
+    "https://5a57bda70564a.streamlock.net/conexaotv/conexaotv.sdp/playlist.m3u8",
+    "https://5c483b9d1019c.streamlock.net/falalitoraltv/falalitoraltv/playlist.m3u8",
+    "https://stmv2.srvif.com/foratedio/foratedio/playlist.m3u8",
+    "https://stmv1.srvif.com/loadingtv/loadingtv/playlist.m3u8",
+    "https://w2.manasat.com/kkids/smil:kkids.smil/playlist.m3u8",
+    "https://giatv.bozztv.com/giatv/giatv-kpoptvplay/kpoptvplay/playlist.m3u8",
+    "https://stmv1.srvstm.com/sistema7933/sistema7933/playlist.m3u8",
+    "https://stmv1.srvif.com/gospelf/gospelf/playlist.m3u8",
+    "https://stmv1.srvif.com/gospelcartoon/gospelcartoon/playlist.m3u8",
+    "https://stream.ichibantv.com:3764/hybrid/play.m3u8",
+    "https://tv.balkanweb.com/news24/livestream/playlist.m3u8",
+    "https://live.prostream.al/al/smil:tropojatv.smil/playlist.m3u8",
+    "https://unlimited1-us.dps.live/perfiltv/perfiltv.smil/perfiltv/livestream2/chunks.m3u8",
+    "https://unlimited1-us.dps.live/nettv/nettv.smil/playlist.m3u8",
+    "https://ms01.w24.at/W24/smil:liveevent.smil/playlist.m3u8",
+    "https://ms01.w24.at/R9/smil:liveeventR9.smil/playlist.m3u8",
+    "https://ngtrk.dc.beltelecom.by/ngtrk/smil:belarus1.smil/playlist.m3u8",
+    "https://ngtrk.dc.beltelecom.by/ngtrk/smil:belarus5.smil/playlist.m3u8",
+    "https://ctv.dc.beltelecom.by/ctv/ctv.stream/playlist.m3u8",
+    "https://ngtrk.dc.beltelecom.by/ngtrk/smil:belarus24.smil/playlist.m3u8",
+    "https://directes-tv-int.3catdirectes.cat/live-origin/canal324-hls/master.m3u8",
+    "https://rds3.desdeparaguay.net/4dmasnoticiastv/4dmasnoticiastv/playlist.m3u8",
+    "https://cdn-4.pishow.tv/live/1007/master.m3u8",
+    "https://cdn-1.pishow.tv/live/232/master.m3u8",
+    "https://cdn-1.pishow.tv/live/391/master.m3u8",
+    "https://thelegitpro.in/HDlive/22scope/index.fmp4.m3u8",
+    "https://panel.host-live.com:19360/cn247tv/cn247tv.m3u8",
+    "https://segment.yuppcdn.net/110322/channel24/playlist.m3u8",
+    "https://cdn-1.pishow.tv/live/1211/master.m3u8",
+    "https://turkmedya-live.ercdn.net/tv360/tv360.m3u8",
+    "https://feeds.intoday.in/aajtak/api/aajtakhd/master.m3u8",
+    "https://abc-news-dmd-streams-1.akamaized.net/out/v1/701126012d044971b3fa89406a440133/index.m3u8",
+    "https://cdn-euronews.akamaized.net/live/eds/africanews-fr/25050/index.m3u8",
+    "https://edge20.vedge.infomaniak.com/livecast/ik:africa24english/manifest.m3u8",
+    "https://africa24.vedge.infomaniak.com/livecast/ik:africa24/manifest.m3u8",
+    "https://hls.afintl.com/hls/stream.m3u8",
+    "https://viewmedia7219.bozztv.com/wmedia/viewmedia100/web_045/Stream/playlist.m3u8",
+    "https://mdstrm.com/live-stream-playlist/60b578b060947317de7b57ac.m3u8",
+    "https://abcnews-streams.akamaized.net/hls/live/2023569/abcnewshudson10/master_4000.m3u8",
+    "https://abcnews-streams.akamaized.net/hls/live/2023568/abcnewshudson9/master_4000.m3u8",
+    "https://d3472rjicrodic.cloudfront.net/nlpo/clr-nlpo/709d5260/index.m3u8",
+    "https://cdn.freevisiontv.co.za/sttv/smil:1kzn.stream.smil/playlist.m3u8",
+    "https://mumt03.tangotv.in/1SNEWS/index.m3u8",
+    "https://tv.cdn.xsg.ge/gpb-1tv/index.m3u8",
+    "https://ms7.mx-cd.net/dtv-11/198-989148/1Twente_TV.smil/chunklist_w954512639_b4292608_slNLD.m3u8",
+    "https://tv.cdn.xsg.ge/gpb-2tv/index.m3u8",
+    "https://3abn.bozztv.com/3abncanada/3ABN/master.m3u8",
+    "https://3abn.bozztv.com/3abn2/d2d_live/smil:d2d_live.smil/playlist.m3u8",
+    "https://3abn.bozztv.com/3abn2/3abn_live/smil:3abn_live.smil/playlist.m3u8",
+    "https://3abn.bozztv.com/3abn2/Fre_live/smil:Fre_live.smil/playlist.m3u8",
+    "https://3abn.bozztv.com/3abn2/Int_live/smil:Int_live.smil/playlist.m3u8",
+    "https://3abn.bozztv.com/3abn2/Kids_live/smil:Kids_live.smil/playlist.m3u8",
+    "https://4kuhls.persiana.live/hls/stream.m3u8",
+    "https://streams2.sofast.tv/sofastplayout/33c31ac4-51fa-46ae-afd0-0d1fe5e60a80_0_HLS/master.m3u8",
+    "https://stream.4fun.tv:8888/hls/4f_high/index.m3u8",
+    "https://stream.4fun.tv:8889/hls/4fk_high/index.m3u8",
+    "https://fast-tailor.3catdirectes.cat/v1/channel/ccma-channel2/hls.m3u8",
+    "https://fast-tailor.3catdirectes.cat/v1/channel/bunquer/hls.m3u8",
+    "https://directes-tv-int.3catdirectes.cat/live-content/beauties-hls/master.m3u8",
+    "https://3abn.bozztv.com/3abn2/Pro_live/smil:Pro_live.smil/playlist.m3u8",
+    "https://3abn.bozztv.com/3abn1/PraiseHim/smil:PraiseHim.smil/playlist.m3u8",
+    "https://live.alarabiya.net/alarabiapublish/aaprograms.smil/playlist.m3u8",
+    "https://amg00793-amg00793c6-xumo-us-2669.playouts.now.amagi.tv/BBCStudios-BBCEarthA-hls/playlist.m3u8",
+    "https://bloomberg.com/media-manifest/streams/qt.m3u8",
+    "https://mn-nl.mncdn.com/dogusdyg_drone/cgtn/playlist.m3u8",
+    "https://streaming.grupomediosdelnorte.com:19360/ecovision/ecovision.m3u8",
+    "https://ca-rt.onetv.app/gemnature/index-0.m3u8?token=onetv202",
+    "https://liveh34.vtvprime.vn/hls/HISTORY/index.m3u8",
+    "https://amg00090-blueantllc-lovenature-au-samsungau-wggcn.amagi.tv/playlist/amg00090-blueantllc-lovenature-au-samsungau/playlist.m3u8",
+    "https://api.v3.invintus.com/StreamURI/persis/2147483647/KTOO360TV.stream/media.m3u8",
+    "https://raw.githubusercontent.com/amazeyourself/adaptive-streams/refs/heads/main/streams/in/HistoryTV18HD.m3u8",
+    "https://mn-nl.mncdn.com/alhiwar_live/smil:alhiwar.smil/playlist.m3u8",
+    "https://mumt05.tangotv.in/BVG/index.m3u8",
+    "https://5e85d90130e77.streamlock.net/6052/6052/playlist.m3u8",
+    "https://tv.picta.cu/educativo/educativo_0.m3u8",
+    "https://hls.savoir.media/live/stream.m3u8",
+    "https://classicarts.akamaized.net/hls/live/1024257/CAS/master.m3u8",
+    "https://liveh12.vtvprime.vn/hls/DAVINVY/04.m3u8",
+    "https://cdn-live.dltv.ac.th/dltv09.m3u8",
+    "https://cdn-live.dltv.ac.th/dltv08.m3u8",
+    "https://cdn-live.dltv.ac.th/dltv07.m3u8",
+    "https://cdn-live.dltv.ac.th/dltv06.m3u8",
+    "https://cdn-live.dltv.ac.th/dltv05.m3u8",
+    "https://cdn-live.dltv.ac.th/dltv04.m3u8",
+    "https://cdn-live.dltv.ac.th/dltv03.m3u8",
+    "https://cdn-live.dltv.ac.th/dltv02.m3u8",
+    "https://cdn-live.dltv.ac.th/dltv01.m3u8",
+    "https://livestream.telvue.com/derrynh2/f7b44cfafd5c52223d5498196c8a2e7b.sdp/playlist.m3u8",
+    "https://cdn-6.pishow.tv/live/9/master.m3u8",
+    "https://video.hostingcaaguazu.com:19360/cosmostv/cosmostv.m3u8",
+    "https://live.enhdtv.com:8081/8026/tracks-v1a1/mono.m3u8",
+    "https://origin.dpsgo.com/ssai/event/GI-9cp_bT8KcerLpZwkuhw/master.m3u8",
+    "https://streamer1.connectto.com/AABC_WEB_1201/index.m3u8",
+    "https://abaitv-stream.qazcdn.com/abaitv/abaitv/playlist.m3u8",
+    "https://video1.getstreamhosting.com:1936/8306/8306/playlist.m3u8",
+    "https://cdn-atxn-01.vos360.video/Content/HLS/Live/channel(c55d1594-ad62-7434-aa17-4d71adb80f99)/index.m3u8",
+    "https://protvradiostream.com:1936/rtvd17/ngrp:rtvd17_all/playlist.m3u8",
+    "https://eu.streamjo.com/eetlive/eettv.m3u8",
+    "https://streamer12.vdn.dstreamone.net/saazoawaz/saazoawaz/playlist.m3u8",
+    "https://video0.rogohosting.com:19360/8006/8006.m3u8",
+    "https://cloud37.ecuatel.com/ciracutv/live/manifest.m3u8",
+    "https://v2.tustreaming.cl/chiloered/index.m3u8",
+    "https://stream.arcast.com.ar/canal7catamarca/ngrp:canal7catamarca_all/playlist.m3u8",
+    "https://video.cdmx.gob.mx/redes/stream.m3u8",
+    "https://30a-tv.com/feeds/vidaa/golf.m3u8",
+    "https://africa24.vedge.infomaniak.com/livecast/ik:africa24sport/manifest.m3u8",
+    "https://5c7b683162943.streamlock.net/live/ngrp:sportsone_all/playlist.m3u8",
+    "https://d3d85c7qkywguj.cloudfront.net/scheduler/scheduleMaster/263.m3u8",
+    "https://cors-proxy.cooks.fyi/http://23.237.104.106:8080/USA_FOX_DEPORTES/index.m3u8",
+    "https://hls.247box.live/hls/stream.m3u8",
+    "https://streamtv.intervenhosting.net:3040/hybrid/play.m3u8",
+    "https://amc-absolutereality-1-us.plex.wurl.tv/playlist.m3u8",
+    "https://tv.btnrwanda.com:3432/live/bpluslive.m3u8",
+    "https://plus.gigabitcdn.net/live-stream/apna-punjab-H3sE/playlist.m3u8",
+    "https://cdn-1.pishow.tv/live/993/master.m3u8",
+    "https://bozztv.com/rongo/rongo-AnandaTV/index.m3u8",
+    "https://9xjio.wiseplayout.com/9XM/master.m3u8",
+    "https://origin.dpsgo.com/ssai/event/Nftd0fM2SXasfDlRphvUsg/master.m3u8",
+    "https://live2.tensila.com/pearl-v-1.pearlfm/hls/live/mystream.m3u8",
+    "https://60efd7a2b4d02.streamlock.net/a_steiermark/ngrp:livestream_all/playlist.m3u8",
+    "https://stream.ottlive.co.in/aryatvtamil/index.m3u8",
+    "https://5dcabf026b188.streamlock.net/afarinTV/livestream/playlist.m3u8",
+    "https://balapantv-stream.qazcdn.com/balapantv/balapantv/playlist.m3u8",
+    "https://stream8.cinerama.uz/1007/playlist.m3u8",
+    "https://brat-samsung-us.amagi.tv/playlist.m3u8",
+    "https://cdn-6.pishow.tv/live/1243/master.m3u8",
+    "https://streamer1.streamhost.org/salive/logoskidsH/playlist.m3u8",
+    "https://5d658d7e9f562.streamlock.net/koogi.tv/koogi.smil/playlist.m3u8",
+    "https://newidco-kidspangtv-1-us.roku.wurl.tv/playlist.m3u8",
+    "https://foxkidstv.be:3369/stream/play.m3u8",
+    "https://5f22d76e220e1.streamlock.net/iuniortv/iuniortv/chunklist_w774879328.m3u8",
+    "https://627bb251f23c7.streamlock.net:444/ExtremaKids/ExtremaKids/playlist.m3u8",
+    "https://sb.err.ee/live/etv2.m3u8",
+    "https://s.emisoras.tv:8081/diostevekids/index.m3u8",
+    "https://backend.energeek.cl/webtv/egretroweb/index.m3u8?token=ZZDemoIPTVGH",
+    "https://x1co.com.br/hls/stream.m3u8",
+    "https://stmv2.srvif.com/nicktoons/nicktoons/playlist.m3u8",
+    "https://vs20.live.opencaster.com/nickelodeonbrasil_68f1743d/index.m3u8",
+    "https://spongebob.x1co.com.br/hls/stream.m3u8",
+    "https://nl.utako.moe/Animax/index.m3u8",
+    "https://shd-gcp-live.edgenextcdn.net/live/bitmovin-spacetoon/d8382fb9ab4b2307058f12c7ea90db54/index.m3u8",
+    "https://cdn-evacoder-tv.facecast.io/evacoder_hls_hi/CkxfR1xNUAJwTgtXTBZTAJli/index.m3u8",
+    "https://janya-digimix.akamaized.net/vglive-sk-955415/russia/ngrp:angelrussia_all/playlist.m3u8",
+    "https://stream8.cinerama.uz/1421/tracks-v1a1/mono.m3u8",
+    "https://kino-stream.online/hls/DTRMUSIC1.m3u8",
+    "https://sirius.greenhosting.ru/Pro100tvRu/video.m3u8",
+    "https://live20.bozztv.com/akamaissh101/ssh101/vivarussia/chunks.m3u8",
+    "https://songtv.hls.iptvdc.com/web-russia/playlist.m3u8",
+    "https://play.cdn.enetres.net/9E9557EFCEBB43A89CEC8FBD3C500247022/028/playlist.m3u8",
+    "https://streaming.28kanala.eus/hls/z.m3u8",
+    "https://janya-digimix.akamaized.net/vglive-sk-351398/spanish/ngrp:angelspanish_all/playlist.m3u8",
+    "https://cdnlive.codev8.net/rtvalive/smil:channel42.smil/playlist.m3u8",
+    "https://canalmalaga-tv-live.flumotion.com/playlist.m3u8",
+    "https://live.artidijitalmedya.com/artidijital_aksutv/aksutv/playlist.m3u8",
+    "https://canli.edessatv.com/hls/stream.m3u8",
+    "https://live.cnbcindonesia.com/livecnbc/smil:cnbctv.smil/master.m3u8",
+    "https://xykt-fix.github.io/Y77.m3u8",
+    "https://cdn4.skygo.mn/live/disk1/CCTV-10/HLSv3-FTA/CCTV-10.m3u8",
+    "https://voa-ingest.akamaized.net/hls/live/2033878/tvmc08/playlist.m3u8",
+    "https://live.ntdtv.com/aplive200/playlist.m3u8",
+    // Último canal: NOVAMENTE TVNovaJuarez (Final)
+    "https://stmv2.webtvninjas.com.br/tvnovajuarez/tvnovajuarez/playlist.m3u8"
+  ];
+
+  // Nomes para cada canal (automático com base no index, mas melhoramos exibição)
+  // Gerar nomes bonitos: para tvnovajuarez manter, para outros extrair do dominio
+  function generateChannelName(url, idx) {
+    if(url.includes("tvnovajuarez")) return "TVNovaJuarez";
+    try {
+      let host = new URL(url).hostname.replace("www.", "");
+      let name = host.split(".")[0];
+      return name.charAt(0).toUpperCase() + name.slice(1).substring(0, 18);
+    } catch(e) {
+      return `Canal ${idx+1}`;
+    }
+  }
+
+  const channels = rawUrls.map((url, idx) => ({
+    name: generateChannelName(url, idx),
+    url: url
+  }));
+
+  let currentIdx = 0;
+  let hlsInstance = null;
+  const video = document.getElementById('player');
+  const loadingDiv = document.getElementById('loadingOverlay');
+  const channelNameSpan = document.getElementById('channelNameDisplay');
+  const channelNumSpan = document.getElementById('channelNumDisplay');
+  const totalSpan = document.getElementById('totalCounter');
+
+  // Atualiza contador
+  totalSpan.innerText = channels.length;
+
+  // Função para mostrar loading
+  function showLoading(show) {
+    loadingDiv.style.display = show ? "flex" : "none";
+  }
+
+  // Destruir HLS
+  function destroyHls() {
+    if(hlsInstance) {
+      try { hlsInstance.destroy(); } catch(e) {}
+      hlsInstance = null;
+    }
+  }
+
+  // Carregar canal atual
+  function loadChannel(index) {
+    if(index < 0) index = 0;
+    if(index >= channels.length) index = channels.length-1;
+    currentIdx = index;
+    const channel = channels[currentIdx];
+    channelNameSpan.innerText = channel.name;
+    channelNumSpan.innerText = `#${String(currentIdx+1).padStart(2,'0')}`;
+    showLoading(true);
+
+    // Para vídeo nativo antes
+    video.pause();
+    video.removeAttribute('src');
+    video.load();
+    destroyHls();
+
+    const streamUrl = channel.url;
+    if (Hls.isSupported()) {
+      const hls = new Hls({ capLevelToPlayerSize: true, maxLoadingDelay: 4 });
+      hlsInstance = hls;
+      hls.loadSource(streamUrl);
+      hls.attachMedia(video);
+      hls.on(Hls.Events.MANIFEST_PARSED, () => {
+        video.play().catch(e => console.warn);
+        showLoading(false);
+      });
+      hls.on(Hls.Events.ERROR, (evt, data) => {
+        console.warn("HLS error", data);
+        showLoading(false);
+        if(data.fatal) {
+          setTimeout(() => loadChannel(currentIdx), 3000);
+        }
+      });
+    } else if (video.canPlayType('application/vnd.apple.mpegurl')) {
+      video.src = streamUrl;
+      video.addEventListener('loadedmetadata', () => {
+        video.play().catch(e=>console.warn);
+        showLoading(false);
+      }, { once: true });
+      video.addEventListener('error', () => { showLoading(false); });
+    } else {
+      showLoading(false);
+      alert("Seu navegador não suporta reprodução HLS.");
+    }
+  }
+
+  function nextChannel() {
+    let next = currentIdx + 1;
+    if(next >= channels.length) next = 0;
+    loadChannel(next);
+  }
+  function prevChannel() {
+    let prev = currentIdx - 1;
+    if(prev < 0) prev = channels.length - 1;
+    loadChannel(prev);
+  }
+
+  // Construir grade interativa
+  function buildGuide() {
+    const guideContainer = document.getElementById('guideList');
+    guideContainer.innerHTML = '';
+    channels.forEach((ch, idx) => {
+      const div = document.createElement('div');
+      div.className = 'guide-item' + (idx === currentIdx ? ' active' : '');
+      div.innerHTML = `
+        <div class="item-number">${String(idx+1).padStart(2,'0')}</div>
+        <div class="item-name">${ch.name}</div>
+      `;
+      div.addEventListener('click', () => {
+        loadChannel(idx);
+        closeGuide();
+      });
+      guideContainer.appendChild(div);
+    });
+  }
+
+  function openGuide() {
+    document.getElementById('channelGuide').classList.add('open');
+    buildGuide(); // refresh active
+    const items = document.querySelectorAll('.guide-item');
+    items.forEach((item, i) => {
+      if(i === currentIdx) item.classList.add('active');
+      else item.classList.remove('active');
+    });
+  }
+  function closeGuide() {
+    document.getElementById('channelGuide').classList.remove('open');
+  }
+  function toggleGuide() {
+    if(document.getElementById('channelGuide').classList.contains('open')) closeGuide();
+    else openGuide();
+  }
+
+  // Eventos
+  document.getElementById('nextBtn').addEventListener('click', nextChannel);
+  document.getElementById('prevBtn').addEventListener('click', prevChannel);
+  document.getElementById('toggleGuideBtn').addEventListener('click', toggleGuide);
+  document.getElementById('closeGuideBtn').addEventListener('click', closeGuide);
+  window.addEventListener('keydown', (e) => {
+    if(e.key === 'ArrowRight') nextChannel();
+    if(e.key === 'ArrowLeft') prevChannel();
+    if(e.key === 'Escape' && document.getElementById('channelGuide').classList.contains('open')) closeGuide();
+    if(e.key === 'g' || e.key === 'G') toggleGuide();
+  });
+
+  // Inicializar primeiro canal (TVNovaJuarez no index0)
+  loadChannel(0);
+  buildGuide();
+</script>
+</body>
+</html>
